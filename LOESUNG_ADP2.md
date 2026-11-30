@@ -74,7 +74,7 @@ Gemessen wurden **$695{,}71\text{ ms}$**. Die Prognose weicht lediglich um **$-1
 
 ## Aufgabe 2.B1 (*) – Analyse 3-Wege-Merge-Sort für $N = 3^k$
 
-Gegeben sei `ad2.sort.Merge3` für $N = 3^k$ ($k \ge 0$). Das Array wird rekursiv in 3 Teilarrays der Größe $N/3$ zerlegt und durch `merge` wieder zusammengefügt.
+Gegeben sei `ad_2_2.Merge3` für $N = 3^k$ ($k \ge 0$). Das Array wird rekursiv in 3 Teilarrays der Größe $N/3$ zerlegt und durch `merge` wieder zusammengefügt.
 
 ### 1. Anzahl der Vergleiche $C(N)$
 
@@ -97,7 +97,7 @@ $$C(N) \le 2N \log_3 N - \frac{3}{2}(N - 1) \le \mathbf{2N \log_3 N} \approx 1{,
 
 ### 2. Anzahl der Arrayzugriffe $A(N)$
 
-Pro `merge`-Aufruf auf $N$ Elementen in `Merge3`:
+Pro `merge`-Aufruf auf $N$ Elementen in `ad_2_2.Merge3`:
 1. **Kopieren nach `aux`:** $N$ Lesezugriffe auf `a` + $N$ Schreibzugriffe auf `aux` = **$2N$** Zugriffe.
 2. **Vergleiche beim Mischen:** Pro Vergleich werden 2 Elemente aus `aux` gelesen $\implies$ im Worst Case $2 \cdot (2N - 3) = 4N - 6$ Zugriffe.
 3. **Zurückschreiben nach `a`:** Für jedes der $N$ Elemente 1 Lesezugriff auf `aux` + 1 Schreibzugriff auf `a` = **$2N$** Zugriffe.
@@ -112,38 +112,45 @@ Aufgelöst für $N = 3^k$:
 $$A(3^k) \le \sum_{i=0}^{k-1} 3^i \left(8 \cdot 3^{k-i} - 6\right) = 8k \cdot 3^k - 3(3^k - 1)$$
 $$A(N) \le 8N \log_3 N - 3(N - 1) \le \mathbf{8N \log_3 N} \approx 5{,}047\, N \log_2 N$$
 
-*(Hinweis: Durch den Rollenwechsel `src <-> dst` in `Merge3Opt` entfallen die $2N$ Kopierzugriffe pro Ebene, womit die Obergrenze auf $\le 6N \log_3 N$ sinkt.)*
+*(Hinweis: Durch den Rollenwechsel `src <-> dst` in `ad_2_2.Merge3Opt` entfallen die $2N$ Kopierzugriffe pro Ebene, womit die Obergrenze auf $\le 6N \log_3 N$ sinkt.)*
 
 ---
 
-## Aufgabe 2.C1 – Messwerte & Beobachtungen (`ad2.sort.SortCompare`)
+## Aufgabe 2.C1 – Messwerte & Beobachtungen (`ad_2.SortCompare` & `ad_2.SortDoublingAndTest`)
 
-### 1. Direkte Laufzeitvergleiche ($N = 200\,000$, Mittel über 10 Läufe)
+Alle Vergleiche wurden direkt über das offizielle Uni-Framework **`ad_2.SortCompare`** (mit `ad_2.Sorter` und Reflection über `ad_2.SortClassWrapper`) sowie über den darauf aufbauenden Verdoppelungstest **`ad_2.SortDoublingAndTest`** durchgeführt.
 
-| Vergleich | Verfahren 1 [ms] | Verfahren 2 [ms] | Faktor |
-| :--- | ---: | ---: | ---: |
-| `Quick3` vs. `Quick` | 46,84 | 52,49 | **1,12× schneller** |
-| `Quick5` vs. `Quick` | 48,03 | 50,07 | **1,04× schneller** |
-| `Quick11` vs. `Quick` | 53,61 | 48,72 | **0,91× (langsamer)** |
+### 1. Direkte Laufzeitvergleiche mit `ad_2.SortCompare` ($N = 200\,000$, `repeat = 10`)
 
-### 2. Verdoppelungstest (ms pro Lauf / Ratio, Mittel über 5 Läufe)
+Da `ad_2.SortCompare` keinen separaten JIT-Warmup vor Lauf 1 ausführt, sind neben dem Gesamtmittel aller 10 Läufe auch die warmgelaufenen Läufe (ohne Kaltstart-Lauf 1 bzw. Läufe 1–2 bei `Merge3`) angegeben:
 
-| $N$ | `Quick` | `Quick3` | `Quick5` | `Quick11` | `Merge3` | `Merge3Opt` |
+| `ad_2.SortCompare`-Vergleich | Ø alle 10 Läufe: Alg 1 [ms] | Ø alle 10 Läufe: Alg 2 [ms] | Faktor (gesamt) | Ø warmgelaufen: Alg 1 vs. Alg 2 [ms] | Faktor (warm) |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `QUICKMEDIAN3` vs. `QUICK` | 65,52 | 71,66 | **1,09× schneller** | 59,17 vs. 69,68 *(Läufe 2–10)* | **1,18× schneller** |
+| `QUICKMEDIAN5` vs. `QUICK` | 75,22 | 64,47 | **0,86× (langsamer)** | 68,31 vs. 62,11 *(Läufe 2–10)* | **0,91× (langsamer)** |
+| `QUICKMEDIAN11` vs. `QUICK` | 70,46 | 66,56 | **0,94× (langsamer)** | 64,61 vs. 63,07 *(Läufe 2–10)* | **0,98× (langsamer)** |
+| `MERGE3OPT` vs. `MERGE3` | 81,41 | 92,36 | **1,13× schneller** | 53,41 vs. 71,47 *(Läufe 3–10)* | **1,34× schneller** |
+
+### 2. Verdoppelungstest (`ad_2.SortDoublingAndTest`, ms pro Lauf / Ratio, Mittel über 5 Läufe nach JIT-Warmup)
+
+| $N$ | `QUICK` | `QUICKMEDIAN3` | `QUICKMEDIAN5` | `QUICKMEDIAN11` | `MERGE3` | `MERGE3OPT` |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 16 000 | 2,47 (–) | 2,35 (–) | 2,36 (–) | 2,61 (–) | 2,51 (–) | 2,36 (–) |
-| 32 000 | 5,42 (2,19) | 4,77 (2,03) | 4,90 (2,07) | 6,16 (2,36) | 5,94 (2,37) | 4,66 (1,97) |
-| 64 000 | 12,17 (2,24) | 11,51 (2,41) | 11,92 (2,43) | 13,52 (2,20) | 13,33 (2,24) | 11,74 (2,52) |
-| 128 000 | 29,47 (2,42) | 27,91 (2,42) | 29,57 (2,48) | 35,14 (2,60) | 28,69 (2,15) | 23,38 (1,99) |
-| 256 000 | 68,30 (2,32) | 61,83 (2,22) | 66,68 (2,25) | 72,58 (2,07) | 67,41 (2,35) | 55,88 (2,39) |
-| 512 000 | 183,44 (2,69) | 184,44 (2,98) | 175,85 (2,64) | 202,73 (2,79) | 179,35 (2,66) | 141,21 (2,53) |
+| 16 000 | 3,43 (–) | 2,92 (–) | 3,29 (–) | 3,81 (–) | 2,90 (–) | 3,51 (–) |
+| 32 000 | 7,06 (2,06) | 6,04 (2,07) | 6,52 (1,98) | 7,59 (1,99) | 6,56 (2,26) | 5,72 (1,63) |
+| 64 000 | 16,42 (2,32) | 14,18 (2,35) | 15,02 (2,30) | 16,50 (2,18) | 15,56 (2,37) | 13,88 (2,43) |
+| 128 000 | 51,32 (3,13) | 42,77 (3,02) | 42,17 (2,81) | 45,66 (2,77) | 44,46 (2,86) | 32,80 (2,36) |
+| 256 000 | 135,95 (2,65) | 106,47 (2,49) | 112,17 (2,66) | 119,79 (2,62) | 105,16 (2,37) | 85,76 (2,61) |
+| 512 000 | 353,95 (2,60) | 333,62 (3,13) | 310,54 (2,77) | 315,96 (2,64) | 247,67 (2,36) | 217,16 (2,53) |
 
 ### 3. Beobachtungen („Was beobachten Sie?“)
 
-1. **Asymptotisches Verhalten:** Alle 6 Verfahren zeigen Ratios knapp über $2$ (typisch für $\Theta(N \log N)$).
-2. **Insertion-Sort-Cutoff ($\le 10$) + Median-von-3 (`Quick3`):** Liefert den größten praktischen Geschwindigkeitsgewinn (ca. **10–12 % schneller** als klassisches `Quick`). Der Cutoff spart viele kleine Rekursionsaufrufe, und Median-von-3 verbessert die Partitionierungsbalance mit nur 3 Vergleichen Overhead.
-3. **Median-von-5 (`Quick5`):** Noch leicht bessere Pivot-Qualität, aber der Zusatzaufwand zum Sortieren von 5 Stichproben frisst den Gewinn gegenüber `Quick3` weitgehend auf (`Quick5` liegt meist leicht hinter `Quick3` bzw. gleichauf).
-4. **Median-von-11 (`Quick11`):** Durchgehend **langsamer** als `Quick3`, `Quick5` und oft sogar langsamer als das unoptimierte `Quick`. Das Sortieren von 11 Stichproben pro Partitionierung erzeugt hohen Overhead – besonders auf kleinen Teilarrays knapp oberhalb von `CUTOFF = 10` (z. B. Länge 11–30), wo der Pivot-Aufwand in keinem guten Verhältnis zur Teilgröße steht.
-5. **Ergänzung zu `Merge3Opt`:** Im warmgelaufenen Verdoppelungstest ist `Merge3Opt` (Cutoff $\le 7$, Bereits-sortiert-Prüfung, Rollenwechsel `src <-> dst`) über alle Größen **ca. 15–27 % schneller** als `Merge3`.
+1. **Asymptotisches Verhalten:** Alle 6 Verfahren zeigen im Verdoppelungstest Ratios knapp über $2$ (typisch für $\Theta(N \log N)$; ab ca. $N \ge 128\,000$ leicht erhöht durch L2/L3-CPU-Cache-Grenzen bei großen `Double[]`-Arrays).
+2. **Insertion-Sort-Cutoff ($\le 10$) + Median-von-3 (`ad_2_3.QuickMedian3`):** Erzielt den deutlichsten praktischen Gewinn gegenüber dem klassischen `ad_2_3.Quick` (im warmgelaufenen `SortCompare` ca. **1,18× schneller**, auch im Verdoppelungstest über alle Größen bis $256\,000$ klar vor `QUICK`). Der Cutoff eliminiert viele kleine Rekursionsaufrufe, und Median-von-3 verbessert die Partitionierung mit nur 2–3 Vergleichen ohne zusätzliche Vertauschungen.
+3. **Median-von-5 (`ad_2_3.QuickMedian5`) & Median-von-11 (`ad_2_3.QuickMedian11`):**
+   - Im direkten `SortCompare`-Vergleich (bei $N = 200\,000$) sind `QuickMedian5` und `QuickMedian11` wegen des Sortier-Overheads der 5 bzw. 11 Stichproben pro Partitionierung meist **langsamer** als `QuickMedian3` und sogar leicht langsamer als `Quick` (Faktor $0{,}91\times$ bzw. $0{,}98\times$ warmgelaufen).
+   - Insbesondere auf kleineren Teilarrays knapp oberhalb von `CUTOFF = 10` (z. B. Länge 11–30) steht der Aufwand zum Bestimmen und Sortieren von 11 Stichproben in keinem günstigen Verhältnis zur Teilarray-Größe. Erst bei sehr großen Arrays ($N = 512\,000$) im voll warmgelaufenen Verdoppelungstest zahlt sich die etwas bessere Pivot-Balance gegenüber dem unoptimierten `Quick` wieder leicht aus.
+4. **Kaltstart-Effekt in `ad_2.SortCompare`:** Im jeweils ersten Lauf von `ad_2.SortCompare` ist das zuerst aufgerufene Verfahren oft langsamer, weil der JVM-JIT-Compiler Klassenladen, `StdRandom.shuffle` und die Vergleichsschleifen erst während des ersten Laufs kompiliert.
+5. **Vergleich `ad_2_2.Merge3Opt` vs. `ad_2_2.Merge3`:** Durch Cutoff ($\le 7$), Bereits-sortiert-Prüfung und Rollenwechsel `src <-> dst` ist `Merge3Opt` im warmgelaufenen `SortCompare` **ca. 1,34× schneller** (ca. 25 % weniger Laufzeit) als `Merge3` und liegt im Verdoppelungstest ab $N \ge 32\,000$ durchgängig vor `Merge3`.
 
 ---
 
@@ -213,40 +220,39 @@ Je Schritt: Wurzel `a[1]` mit dem letzten Heap-Element `a[n]` tauschen, `n--`, a
 
 ## Aufgabe 2.D2 – Weitere Anwendungen von Priority Queues
 
-### 1. Die $M$-kleinsten Elemente aus einem Eingabestrom von $N$ Elementen
+### 1. Die $M$-kleinsten Elemente aus einem Eingabestrom von $N$ Elementen (analog zu `ad_2_4.TopM`)
 
-- **Datenstruktur:** Eine **Max-Priority-Queue (`MaxPQ`)** auf Basis eines binären Max-Heaps mit Kapazität $M$ (bzw. $M + 1$).
-  *(Es wird bewusst eine **Max**-PQ verwendet, weil beim Eintreffen eines neuen Elements stets das **größte** der aktuell gemerkten $M$ Elemente schnell bestimmt und ggf. verdrängt werden muss.)*
+- **Bezug zum Uni-Code (`ad_2_4.TopM` / `ad_2_4.TopM2`):** `ad_2_4.TopM` bestimmt die **$M$-größten** Elemente eines Stroms mit einer **`ad_2_4.MinPQ`** der Kapazität $M + 1$, indem bei `pq.size() > M` stets das kleinste Element per `delMin()` verworfen wird.
+- **Datenstruktur für die $M$-kleinsten Elemente:** Spiegelbildlich wird eine **Max-Priority-Queue (`ad_2_4.MaxPQ` bzw. `ad_2_4.MaxPQHeap`)** auf Basis eines binären Max-Heaps mit Kapazität $M + 1$ verwendet.
+  *(Es wird bewusst eine **Max**-PQ eingesetzt, weil beim Eintreffen eines neuen Elements stets das **größte** der aktuell gemerkten $M$ Elemente effizient bestimmt und verdrängt werden muss.)*
 - **Ablauf:**
-  1. Erzeuge eine leere `MaxPQ`.
+  1. Erzeuge eine leere `MaxPQ` mit Kapazität $M + 1$.
   2. Lies jedes Element $x$ des Eingabestroms sequenziell ein:
-     - Ist `pq.size() < M`: füge $x$ per `insert(x)` ein.
-     - Ist `pq.size() == M`: vergleiche $x$ mit `pq.max()`:
-       - Falls $x < \text{pq.max()}$: entferne das bisherige Maximum mit `delMax()` und füge $x$ per `insert(x)` ein (alternativ erst `insert(x)`, dann `delMax()`).
-       - Sonst verwerfe $x$.
-  3. Nach dem Durchlauf enthält die `MaxPQ` genau die **$M$-kleinsten Elemente** des Stroms.
+     - Füge $x$ per `pq.insert(x)` ein.
+     - Falls `pq.size() > M`: entferne das größte Element per `pq.delMax()` *(alternativ vorher Vergleich mit `pq.max()`, um unnötige Einfügungen zu sparen)*.
+  3. Nach dem Durchlauf enthält die `MaxPQ` genau die **$M$-kleinsten Elemente** des Stroms (und kann wie in `ad_2_4.TopM` über einen `Stack` sortiert ausgegeben werden).
 - **Komplexität:**
   - **Laufzeit:** **$O(N \log M)$** (statt $O(N \log N)$ für vollständiges Sortieren).
   - **Speicherbedarf:** **$O(M)$** (unabhängig von $N$).
 
 ---
 
-### 2. Externes Sortieren (Daten passen nicht vollständig in den Hauptspeicher)
+### 2. Externes Sortieren (Daten passen nicht vollständig in den Hauptspeicher – vgl. `ad_2_4.MultiWay`)
 
 - **Verfahren:** **Externer $K$-Wege-Merge-Sort (External Merge Sort)**.
-- **Datenstrukturen & Algorithmen:**
+- **Datenstrukturen & Algorithmen (Bezug zu `ad_2_4.MultiWay` & `ad_2_4.IndexMinPQ`):**
   - **Phase 1 (Run-Erzeugung):** Schneller In-Memory-Sortieralgorithmus (z. B. **Quick-Sort** oder **Merge-Sort**) zum Sortieren speichergroßer Blöcke (Chunks).
-  - **Phase 2 ($K$-Wege-Mischen):** Eine **indizierte Min-Priority-Queue (`IndexMinPQ`)** der Größe $K$, die zu jedem der $K$ Runs das aktuell kleinste Element samt Run-Index verwaltet, kombiniert mit Ein-/Ausgabepuffern im RAM.
+  - **Phase 2 ($K$-Wege-Mischen wie in `ad_2_4.MultiWay`):** Eine **indizierte Min-Priority-Queue (`ad_2_4.IndexMinPQ`)** der Größe $K$, die zu jedem der $K$ vorsortierten Eingabeströme (`In[] streams`) das aktuell kleinste Element samt Strom-Index verwaltet, kombiniert mit Ein-/Ausgabepuffern im RAM.
 - **Ablauf:**
   1. **Aufteilen und Vorsortieren (Runs erzeugen):**
      - Lies jeweils so viele Datensätze in den Hauptspeicher, wie hineinpassen (Blockgröße $B$).
      - Sortiere den Block im RAM und schreibe ihn als vorsortierte Teildatei (**Run**) auf den Sekundärspeicher.
      - Wiederhole, bis die gesamte Datenquelle in $K = \lceil N / B \rceil$ sortierte Runs zerlegt ist.
-  2. **$K$-Wege-Merge mit `IndexMinPQ`:**
-     - Öffne alle $K$ Runs (ggf. mehrstufig, falls $K$ größer ist als die mögliche Anzahl gleichzeitiger Eingabepuffer) und lade das jeweils erste Element jedes Runs mit seiner Run-Nummer $i \in \{0, \dots, K-1\}$ in die `IndexMinPQ`.
-     - Solange die `IndexMinPQ` nicht leer ist:
-       1. Entnimm per `delMin()` den Index $i$ des Runs mit dem global kleinsten Element und schreibe dieses Element in den Ausgabepuffer (bei vollem Puffer auf die Platte schreiben).
-       2. Lies das nächste Element aus Run $i$ nach und füge es per `insert(i, nextElem)` wieder in die `IndexMinPQ` ein (sofern Run $i$ noch nicht erschöpft ist).
+  2. **$K$-Wege-Merge mit `ad_2_4.IndexMinPQ` (vgl. `ad_2_4.MultiWay.merge(In[] streams)`):**
+     - Öffne alle $K$ Runs (ggf. mehrstufig, falls $K$ größer ist als die mögliche Anzahl gleichzeitiger Eingabepuffer) und lade das jeweils erste Element jedes Runs mit seinem Index $i \in \{0, \dots, K-1\}$ per `pq.insert(i, streams[i].readString())` in die `IndexMinPQ`.
+     - Solange `!pq.isEmpty()`:
+       1. Gib `pq.minKey()` in den Ausgabepuffer aus und entnimm den zugehörigen Run-Index per `int index = pq.delMin()`.
+       2. Ist Run `index` noch nicht leer (`!streams[index].isEmpty()`), lies das nächste Element nach und füge es per `pq.insert(index, ...)` wieder in die `IndexMinPQ` ein.
 - **Komplexität:**
   - **CPU-Zeit der Merge-Phase:** **$O(N \log K)$** (jede Entnahme/Einfügung in die `IndexMinPQ` kostet $O(\log K)$).
   - **Hauptspeicherbedarf:** **$O(K)$** für die `IndexMinPQ` plus konstante Puffergrößen (passt vollständig in den RAM).
